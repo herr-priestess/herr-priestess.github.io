@@ -24,6 +24,11 @@ Christian's early-scan series, now in master, added a shared helper for commands
 
 * Started the tests-only branch `bisect1`. It is not pushed yet (see below).
 
+## What I learned from stash
+What I found is that `git stash` dispatches in `cmd_stash()`, which calls `parse_options()` with `OPT_SUBCOMMAND` entries only to pick the subcommand, and falls back to `push` when nothing matches. Each subcommand function (`apply_stash()`, `list_stash()`, `push_stash()` and so on) then calls `parse_options()` again with its own small option table and its own usage array.
+
+That pattern fits `bisect` directly. `git bisect` cannot use one `parse_options()` call, because the first word may be a bisect term (`git bisect good`, `git bisect new`) rather than a subcommand, and the valid terms are not known until `BISECT_TERMS` is read. So `cmd_bisect()` keeps its `OPT_SUBCOMMAND` dispatch and its term fallback, which plays the same role as stash's fallback to `push`, and the individual `cmd_bisect__*` functions each get their own `parse_options()` call.
+
 ## What is blocking me
 I'm not blocked on anything. I did not finish the `bisect1` tests branch this week: building the baseline and mapping what `t6030` already covers took longer than I planned. I will push it by Monday.
 
